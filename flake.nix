@@ -70,6 +70,9 @@
         ./ollama.nix
         ./audiobookshelf.nix
         ./booklore.nix
+        # Declared here, not in nixos-common's shared secrets module: only this
+        # host runs Booklore, and the file is encrypted only to nix-media.
+        {age.secrets."booklore-db".file = "${nixos-common}/secrets/booklore-db.age";}
         agenix.nixosModules.default
         nixos-common.nixosModules.secrets
         nixos-common.nixosModules.users
