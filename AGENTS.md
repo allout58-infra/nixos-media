@@ -77,7 +77,11 @@ flag swallows it.)
 **This host's agenix key is the `nix-media` attribute**, not `nixos-media` —
 the attribute name in `nixos-common/secrets/secret-inputs.nix` does not match
 the hostname. `secrets-export.nix` is an **explicit list with no directory
-scanning**, so adding a `.age` file alone does nothing.
+scanning**, so adding a `.age` file alone does nothing. It is also imported by
+**every** host, so it lists only secrets every importer can decrypt — one it
+cannot fails agenix activation there. Secrets only this host uses, like
+`booklore-db`, are declared inline in this repo's `flake.nix` from
+`${nixos-common}/secrets/`.
 
 ## NFS and the two mount-related outages
 
