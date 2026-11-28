@@ -155,6 +155,11 @@ They are *not* behind this host's nginx or its `nixos-media` tailnet name.
   `ConditionPathExists=…/tailscaled.state`, so a missing state file makes the
   unit *skip* rather than enrol a fresh `budget-1`. A skipped sidecar looks
   like "not failed" in `systemctl --failed` — check `systemctl status`.
+- Both nodes carry **`tag:container`** in their state, and containerboot's
+  `tailscale up` refuses to run unless every non-default pref is restated —
+  hence `TS_EXTRA_ARGS=--advertise-tags=tag:container`. If a sidecar
+  crash-loops with "requires mentioning all non-default flags", the journal
+  prints the exact flags it wants.
 - Sidecars run `--network=host` with `TS_USERSPACE=true`: their :443 lives in
   tailscaled's netstack, so it neither collides with nginx nor touches the
   host's `tailscale0`. `--port=0` avoids the host tailscaled's UDP 41641.
@@ -164,9 +169,9 @@ They are *not* behind this host's nginx or its `nixos-media` tailnet name.
   `/var/lib/lubelogger/data`.
 - `backup.nix` backs up both apps plus the sidecar state to the NAS via restic
   over SFTP (NAS user `backup-user`, repo `/mnt/tank/backup/nixos-media`),
-  stopping `actual`/`lubelogger` for the snapshot because both are SQLite. Its
-  SSH key
-  is `restic-ssh-key-media.age` in nixos-common, declared inline in
+  stopping `actual`/`lubelogger` for the snapshot because both are SQLite
+  (and restarting them even if the backup fails). Its SSH key is
+  `restic-ssh-key-media.age` in nixos-common, declared inline in
   `flake.nix`. Nothing alerts if it fails — check
   `systemctl status restic-backups-nixos-media`.
 
