@@ -70,9 +70,14 @@
         ./ollama.nix
         ./audiobookshelf.nix
         ./booklore.nix
+        ./actual.nix
+        ./lubelogger.nix
+        ./backup.nix
         # Declared here, not in nixos-common's shared secrets module: only this
         # host runs Booklore, and the file is encrypted only to nix-media.
         {age.secrets."booklore-db".file = "${nixos-common}/secrets/booklore-db.age";}
+        # Likewise host-only: restic over SFTP to the NAS (backup.nix).
+        {age.secrets."restic-ssh-key-media".file = "${nixos-common}/secrets/restic-ssh-key-media.age";}
         agenix.nixosModules.default
         nixos-common.nixosModules.secrets
         nixos-common.nixosModules.users

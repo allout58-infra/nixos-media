@@ -10,8 +10,8 @@ conventions; the style rules there apply here too.
 ## The host is live and load-bearing
 
 `nixos-media` is a single physical machine serving a household: Jellyfin,
-Immich, ErsatzTV, Booklore, Audiobookshelf, ImmichFrame, Ollama, plus two
-hand-run Docker stacks. There is no staging. Breakage is immediately visible
+Immich, ErsatzTV, Booklore, Audiobookshelf, ImmichFrame, Ollama, Actual
+Budget, LubeLogger, plus two hand-run Docker stacks. There is no staging. Breakage is immediately visible
 to other people, so prefer `nh os build .` and `nh os test .` over `switch`
 when uncertain, and stage risky work one service at a time.
 
@@ -23,13 +23,15 @@ when uncertain, and stage risky work one service at a time.
   what actually enables podman on this host. Nothing imports a containers
   module; the `podman-*` units exist because of that default.
 
-### Hardware constraint that shapes everything
+### Memory
 
-**7.5 GiB RAM and no swap.** At idle after boot it sits around 5.5 GiB used.
-Jellyfin alone is ~950 MB, Booklore's JVM ~800 MB, ErsatzTV ~490 MB, Immich
-~560 MB, and Ollama is enabled. Before adding a service or enabling anything
-memory-hungry, check headroom — this host has almost none. See "The 19-hour
-freeze" below for what happens when it runs out.
+At the 2026-09 freeze this was **7.5 GiB RAM and no swap**, idling around
+5.5 GiB used (Jellyfin ~950 MB, Booklore's JVM ~800 MB, ErsatzTV ~490 MB,
+Immich ~560 MB, Ollama enabled). Since then `memory.nix` added zram + an 8 GiB
+swapfile + earlyoom, and as of 2026-11-27 `free -m` reports **23 GiB** RAM.
+Headroom is no longer the binding constraint, but check `free -m` before
+adding anything memory-hungry rather than trusting this paragraph. See "The
+19-hour freeze" below for what happens when it runs out.
 
 ## Deploying
 
@@ -133,12 +135,39 @@ reason. Declare every such path in `systemd.tmpfiles.settings`.
   blocked any restore. Fixed with `ALTER DATABASE template1 REFRESH
   COLLATION VERSION`. Restore as the `postgres` superuser without
   `--role=immich`, or extension creation fails.
-- **`DynamicUser` services** (`ersatztv`, `seerr`, `ollama`) have
+- **`DynamicUser` services** (`ersatztv`, `seerr`, `ollama`, `actual`) have
   `/var/lib/<name>` as a **symlink into `/var/lib/private/`**. Back up the
   real paths — `tar` needs `-h`, and restic archives the symlink rather than
   following it.
 - **Two undeclared Docker stacks** — Karakeep and Dawarich — are hand-run
   compose, invisible to the flake. They exist on the host and hold state.
+
+## Actual Budget, LubeLogger, and their tailnet nodes
+
+Moved from the old `min` VPS (2026-11). Each is a native, loopback-only
+service fronted by its **own tailnet node** — `budget` and `car` — via a
+podman Tailscale sidecar (`tailscale-sidecar.nix`) running `tailscale serve`.
+They are *not* behind this host's nginx or its `nixos-media` tailnet name.
+
+- The node identities were **migrated**, not re-registered: the old
+  containers' `tailscaled.state` lives in `/var/lib/tailscale-sidecars/<name>`.
+  No auth key is mounted, and `podman-ts-<name>` has
+  `ConditionPathExists=…/tailscaled.state`, so a missing state file makes the
+  unit *skip* rather than enrol a fresh `budget-1`. A skipped sidecar looks
+  like "not failed" in `systemctl --failed` — check `systemctl status`.
+- Sidecars run `--network=host` with `TS_USERSPACE=true`: their :443 lives in
+  tailscaled's netstack, so it neither collides with nginx nor touches the
+  host's `tailscale0`. `--port=0` avoids the host tailscaled's UDP 41641.
+- **LubeLogger's ASP.NET DataProtection keys** are in
+  `/var/lib/lubelogger/.aspnet/DataProtection-Keys` (the service's `$HOME`).
+  Losing them logs everyone out and breaks anything they encrypted. Data is
+  `/var/lib/lubelogger/data`.
+- `backup.nix` backs up both apps plus the sidecar state to the NAS via restic
+  over SFTP (`restic` user, repo `/mnt/tank/backup/nixos-media`), stopping
+  `actual`/`lubelogger` for the snapshot because both are SQLite. Its SSH key
+  is `restic-ssh-key-media.age` in nixos-common, declared inline in
+  `flake.nix`. Nothing alerts if it fails — check
+  `systemctl status restic-backups-nixos-media`.
 
 ## The 19-hour freeze (2026-09-12)
 
