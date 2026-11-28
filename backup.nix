@@ -4,7 +4,7 @@
   ...
 }: let
   nasHost = "192.168.2.20";
-  nasUser = "restic";
+  nasUser = "backup-user";
   repo = "sftp:${nasUser}@${nasHost}:/mnt/tank/backup/nixos-media";
 
   sshKey = config.age.secrets."restic-ssh-key-media".path;
@@ -14,8 +14,8 @@
   quiesce = ["actual.service" "lubelogger.service"];
 in {
   # ---------------------------------------------------------------------------
-  # Backups, modelled on nixos-min/backup.nix (same NAS `restic` user, same
-  # prune policy, separate repository path).
+  # Backups, modelled on nixos-min/backup.nix: same idiom and prune policy,
+  # but NAS user `backup-user` and a separate repository path.
   #
   # Scope is deliberately just the services migrated from the old `min`, which
   # had no backups there either. Media lives on the NAS already; Immich has its

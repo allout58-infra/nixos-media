@@ -163,8 +163,9 @@ They are *not* behind this host's nginx or its `nixos-media` tailnet name.
   Losing them logs everyone out and breaks anything they encrypted. Data is
   `/var/lib/lubelogger/data`.
 - `backup.nix` backs up both apps plus the sidecar state to the NAS via restic
-  over SFTP (`restic` user, repo `/mnt/tank/backup/nixos-media`), stopping
-  `actual`/`lubelogger` for the snapshot because both are SQLite. Its SSH key
+  over SFTP (NAS user `backup-user`, repo `/mnt/tank/backup/nixos-media`),
+  stopping `actual`/`lubelogger` for the snapshot because both are SQLite. Its
+  SSH key
   is `restic-ssh-key-media.age` in nixos-common, declared inline in
   `flake.nix`. Nothing alerts if it fails — check
   `systemctl status restic-backups-nixos-media`.
