@@ -172,8 +172,26 @@ They are *not* behind this host's nginx or its `nixos-media` tailnet name.
   stopping `actual`/`lubelogger` for the snapshot because both are SQLite
   (and restarting them even if the backup fails). Its SSH key is
   `restic-ssh-key-media.age` in nixos-common, declared inline in
-  `flake.nix`. Nothing alerts if it fails — check
-  `systemctl status restic-backups-nixos-media`.
+  `flake.nix`. A failure emails (see below).
+
+## Failure alerts
+
+`alerts.nix` turns on nixos-common's `workloads.alerts`: `OnFailure=` on each
+listed unit (plus every ACME cert's issuance *and* renewal unit) runs
+`notify-failure@<unit>`, which mails through Fastmail with
+`fastmail-smtp-media.age` — this host's own app password, separate from
+min's so either can be revoked alone.
+
+- **At most one email per unit per 6 h**; later failures in the window are
+  counted into the next mail. To re-test inside the window, delete
+  `/var/lib/notify-failure/<unit>.sent`. Test with
+  `sudo systemctl start notify-failure@nginx.service`.
+- If `notify-failure@…` itself fails (bad SMTP password, no network), nothing
+  tells you — `systemctl --failed` is the backstop.
+- A unit name that doesn't exist is silently accepted (it just creates an
+  empty override). Check new entries against `systemctl list-units`.
+- **Only failures alert.** A unit that is merely *skipped* (the
+  `podman-ts-*` ConditionPathExists) or stuck *activating* sends nothing.
 
 ## The 19-hour freeze (2026-09-12)
 
