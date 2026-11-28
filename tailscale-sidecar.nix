@@ -32,6 +32,11 @@ in {
       TS_STATE_DIR = "/var/lib/tailscale";
       TS_SERVE_CONFIG = "/config/ts-serve.json";
       TS_TAILSCALED_EXTRA_ARGS = "--port=0";
+      # Must restate the migrated nodes' existing prefs: containerboot runs
+      # `tailscale up`, which refuses to start if any non-default setting in
+      # tailscaled.state goes unmentioned. Both nodes were enrolled with this
+      # tag on the old host (which is also why their keys never expire).
+      TS_EXTRA_ARGS = "--advertise-tags=tag:container";
     };
     volumes = [
       "${stateDir}:/var/lib/tailscale:rw"
