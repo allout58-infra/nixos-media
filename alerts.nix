@@ -4,9 +4,20 @@
 #
 # This host's worst outages were silent: immich-server crash-looped 153,914
 # times over 16 days after the NFS mount race, and nobody knew. Units that
-# need /mnt/* carry RequiresMountsFor, so a missing NAS mount surfaces here as
-# their failure.
-{config, ...}: {
+# need /mnt/* carry RequiresMountsFor -- but that only stops them starting
+# without the mount. When the mount fails at boot the dependent unit ends up
+# "inactive (dependency)", which is NOT a failure and never fires OnFailure=.
+# That is how Immich sat dead for 20 days after 2026-12-05 with no email. So
+# the mounts themselves are watched too (below).
+{
+  config,
+  lib,
+  ...
+}: let
+  # failureAlerts.units only takes service names, so the NFS mount units get
+  # their OnFailure= as a drop-in on the fstab-generated unit instead.
+  watchedMounts = ["mnt-data.mount" "mnt-media.mount"];
+in {
   services.failureAlerts = {
     enable = true;
     passwordFile = config.age.secrets."fastmail-smtp-media".path;
@@ -15,6 +26,8 @@
       "restic-backups-nixos-media"
       "tailscale-cert"
       "libation-pull"
+      # NAS unreachable for 5 min at boot (media-mnt.nix).
+      "wait-for-nas"
 
       "nginx"
       "postgresql"
@@ -35,4 +48,12 @@
       "podman-ts-car"
     ];
   };
+
+  systemd.units = lib.genAttrs watchedMounts (u: {
+    overrideStrategy = "asDropin";
+    text = ''
+      [Unit]
+      OnFailure=notify-failure@${u}.service
+    '';
+  });
 }
