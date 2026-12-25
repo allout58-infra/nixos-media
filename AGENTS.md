@@ -130,6 +130,18 @@ reason. Declare every such path in `systemd.tmpfiles.settings`.
   A dangling `CREATE EXTENSION vectors` in `pg_dump` output made **all 14**
   pre-existing auto-backups unrestorable. The extension has been dropped; if
   you see it again, backups are silently broken.
+- **Immich 4 (2026-12):** Postgres stays at 15 (pinned by `stateVersion`),
+  which v4 supports. **Immich v5 drops Postgres < 18**, so a major Postgres
+  upgrade (`pg_upgrade` or dump/restore) must happen before v5. The nixpkgs
+  module now always writes `/run/immich/config.json` (`settings` is no longer
+  nullable). DB-stored settings still win and stay editable, except
+  `newVersionCheck`. Rolling back a generation after a major Immich upgrade
+  runs the old server against a migrated schema. Restore the pre-upgrade
+  `pg_dump` first.
+- **Podman 6** has no iptables backend and always uses nftables, while this
+  host's firewall is still iptables (`networking.nftables.enable = false`).
+  If containers lose published ports or outbound network after an update,
+  look there first.
 - **Postgres collation:** `template1` had a stale collation version
   (glibc 2.39 → 2.42) which made `CREATE DATABASE` fail and would have
   blocked any restore. Fixed with `ALTER DATABASE template1 REFRESH
