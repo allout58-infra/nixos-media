@@ -8,6 +8,10 @@
       ];
       environment = {
         TZ = "America/New_York";
+        # Newer images default to a SQLite settings DB in /app/Config, which
+        # must be writable by uid 1000. /opt/immich-frame is root-owned and
+        # Settings.yml is the real config, so keep the file as the source.
+        IMMICHFRAME_CONFIG_SOURCE = "file";
       };
       volumes = [
         "/opt/immich-frame:/app/Config"
