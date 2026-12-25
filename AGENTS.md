@@ -141,7 +141,19 @@ reason. Declare every such path in `systemd.tmpfiles.settings`.
 - **Podman 6** has no iptables backend and always uses nftables, while this
   host's firewall is still iptables (`networking.nftables.enable = false`).
   If containers lose published ports or outbound network after an update,
-  look there first.
+  look there first. (After the 2026-12-25 upgrade both still worked.)
+  Inside a container, `nixos-media` resolves to `127.0.0.2`, the container's
+  own loopback. Reach host services via `host.containers.internal`.
+- **Postgres collation after glibc bumps:** every nixpkgs update that moves
+  glibc brings back the "collation version mismatch" warning, on `immich`,
+  `postgres` and `template1`. Fix per DB:
+  `REINDEX DATABASE <db>; ALTER DATABASE <db> REFRESH COLLATION VERSION;`
+  (immich takes ~20 s).
+- **ImmichFrame** config is hand-managed in `/opt/immich-frame/Settings.yml`,
+  not in the repo. Since v1.0.41 the URL needs a scheme
+  (`http://host.containers.internal:2283`), and `IMMICHFRAME_CONFIG_SOURCE=file`
+  keeps that file authoritative. Its API key goes stale silently; check with
+  `curl -H "x-api-key: …" localhost:2283/api/users/me`.
 - **Postgres collation:** `template1` had a stale collation version
   (glibc 2.39 → 2.42) which made `CREATE DATABASE` fail and would have
   blocked any restore. Fixed with `ALTER DATABASE template1 REFRESH
